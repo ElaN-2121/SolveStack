@@ -1,5 +1,12 @@
 import { Module } from "@nestjs/common";
-import { StreakModule } from "./modules/streak.module";
+import { ChallengesController } from "./challenges.controller";
+import { PrismaModule } from "./prisma/prisma.service";
+import { PushController } from "./push.controller";
+import { SettingsController } from "./settings.controller";
+import { UsersController } from "./users.controller";
 
-@Module({ imports: [StreakModule] })
+@Module({
+  imports: [PrismaModule],
+  controllers: [UsersController, ChallengesController, SettingsController, PushController],
+})
 export class AppModule {}
