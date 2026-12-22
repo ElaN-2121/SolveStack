@@ -1,27 +1,41 @@
 # SolveStack
-SolveStack is a tracking and analytics platform for CTF players. I built it because I was tired of scattered notes, forgotten flags, and not knowing which categories I was actually weak in. It tracks challenges, forces structured reflection through journaling, surfaces weaknesses with analytics, and stores flags encrypted with AES-256-GCM.
 
-# Solvestack
-Track CTF challenges, journal what you learn, and see your weak spots.
-**Status:** Week 1 of a 20-week build. Live demo: https://solve-stack-iota.vercel.app
+SolveStack tracks CTF practice, challenge notes and daily streaks.
 
-## Stack
-Next.js 14 (App Router), TypeScript, Tailwind CSS v3, shadcn/ui, Prisma, Postgres (Neon), Vitest.
+## Project layout
 
-## Run locally
-```bash
-cd frontend
+- frontend/ contains the Next.js 14 application.
+- backend/ contains the NestJS migration scaffold and a copy of the Prisma 6 schema and migration history.
+- docs/ describes the architecture and remaining migration work.
+
+## Migration status
+
+The existing frontend still serves the application and its API routes. The NestJS backend is a scaffold and does not yet serve the application API. Keep using the existing frontend setup until the integration is complete.
+
+## Existing application
+
+Run from frontend/ using the existing local environment configuration.
+
+```sh
 npm install
-cp .env.example .env   # fill in your Neon connection strings
-npx prisma migrate dev
+npx prisma generate
 npm run dev
 ```
 
-## Test
-```bash
-cd frontend
-npm test
+Run tests with `npm test`.
+
+## Backend scaffold
+
+```sh
+cd backend
+npm install
+npx prisma generate
+npm run build
+npm run dev
 ```
 
+Database configuration belongs in a local .env file. Do not commit credentials. No database migration is required to build the scaffold.
+
 ## License
+
 MIT

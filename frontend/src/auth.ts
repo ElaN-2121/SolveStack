@@ -1,19 +1,25 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import { PrismaAdapter } from "@auth/prisma-adapter";
-import { prisma } from "@/lib/prisma";
 
 // Reads AUTH_SECRET, AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET from the environment.
+// No Prisma adapter: the NestJS backend owns the database.
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: PrismaAdapter(prisma),
   providers: [Google],
   session: { strategy: "jwt" },
   pages: { signIn: "/login", error: "/login" },
   callbacks: {
-    // With JWT sessions the user id lives in `token.sub`; expose it on the session.
+    signIn({ profile }) {
+      return profile?.email_verified === true;
+    },
+    jwt({ token, account }) {
+      // `account` is only present at sign-in
+      if (account?.provider === "google") token.googleSub = account.providerAccountId;
+      return token;
+    },
+    // session.user.id is deliberately not set: without the adapter,
+    // token.sub is no longer your database user id.
     session({ session, token }) {
-      if (token.sub) session.user.id = token.sub;
-      return session;
+      return { ...session, googleSub: token.googleSub as string | undefined };
     },
   },
 });
