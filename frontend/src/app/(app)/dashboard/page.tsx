@@ -1,5 +1,6 @@
 import ProfileCard from "@/components/ProfileCard";
 import StreakCard from "@/components/StreakCard";
+import RecentSolves from "@/components/RecentSolves";
 
 export default function DashboardPage() {
   return (
@@ -7,13 +8,7 @@ export default function DashboardPage() {
       <ProfileCard />
       <section className="grid-2">
         <StreakCard />
-        <div className="card">
-          <h2>Recent solves</h2>
-          <div className="empty">
-            <p>No solves logged yet.</p>
-            <p className="muted small">Your first one will show up here. Go hack something!</p>
-          </div>
-        </div>
+        <RecentSolves />
       </section>
     </main>
   );

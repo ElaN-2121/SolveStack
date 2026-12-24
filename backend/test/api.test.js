@@ -5,13 +5,20 @@ require("reflect-metadata");
 
 const servicePath = require.resolve("../dist/prisma/prisma.service");
 const challenges = [];
-const match = (row, where) => Object.entries(where).every(([k, v]) => row[k] === v);
+const match = (row, where) => Object.entries(where).every(([k, v]) => {
+  if (v && typeof v === "object") {
+    if ("contains" in v) return String(row[k]).toLowerCase().includes(v.contains.toLowerCase());
+    if ("not" in v) return row[k] != null;
+  }
+  return row[k] === v;
+});
 class PrismaService {
   account = {
     findUnique: async ({ where }) => ({ userId: "user-" + where.provider_providerAccountId.providerAccountId }),
   };
   challenge = {
-    findMany: async ({ where }) => challenges.filter((c) => c.userId === where.userId),
+    findMany: async ({ where, skip = 0, take }) => challenges.filter((c) => match(c, where)).slice(skip, take == null ? undefined : skip + take),
+    count: async ({ where }) => challenges.filter((c) => match(c, where)).length,
     findFirst: async ({ where }) => challenges.find((c) => match(c, where)) ?? null,
     create: async ({ data }) => {
       const row = { id: "c" + challenges.length, status: "TODO", ...data };

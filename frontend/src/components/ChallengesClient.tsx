@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  CATEGORY_LABELS, DIFFICULTY_LABELS, STATUSES, STATUS_LABELS, type Status,
+  CATEGORIES, CATEGORY_LABELS, DIFFICULTIES, DIFFICULTY_LABELS, STATUSES, STATUS_LABELS, type Status, type Category, type Difficulty,
 } from "@/lib/challenge";
 import ChallengeForm, { type ChallengeRecord } from "@/components/ChallengeForm";
 
@@ -18,6 +18,11 @@ export default function ChallengesClient() {
   const [state, setState] = useState<LoadState>("loading");
   const [status, setStatus] = useState<"" | Status>("");
   const [q, setQ] = useState("");
+  const [category, setCategory] = useState<"" | Category>("");
+  const [difficulty, setDifficulty] = useState<"" | Difficulty>("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [editing, setEditing] = useState<ChallengeRecord | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -29,6 +34,9 @@ export default function ChallengesClient() {
       setState("loading");
       try {
         const params = new URLSearchParams();
+        params.set("page", String(page));
+        if (category) params.set("category", category);
+        if (difficulty) params.set("difficulty", difficulty);
         if (status) params.set("status", status);
         if (q.trim()) params.set("q", q.trim());
         const res = await fetch(`/api/challenges?${params.toString()}`, { signal: controller.signal });
@@ -39,6 +47,7 @@ export default function ChallengesClient() {
         if (!res.ok) throw new Error("bad response");
         const data = await res.json();
         setItems(data.items);
+        setTotalPages(data.totalPages ?? 1);
         setState("ready");
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
@@ -49,7 +58,7 @@ export default function ChallengesClient() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [status, q, reloadKey]);
+  }, [status, q, category, difficulty, page, reloadKey]);
 
   async function changeStatus(item: ChallengeRecord, next: Status) {
     setActionError(null);
@@ -65,6 +74,7 @@ export default function ChallengesClient() {
       }
       const updated: ChallengeRecord = await res.json();
       setItems((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      setReloadKey((k) => k + 1);
     } catch {
       setActionError("Network error. Check your connection and try again.");
     }
@@ -80,12 +90,14 @@ export default function ChallengesClient() {
         return;
       }
       setItems((prev) => prev.filter((c) => c.id !== item.id));
+      if (items.length === 1 && page > 1) setPage(page - 1);
+      else setReloadKey((k) => k + 1);
     } catch {
       setActionError("Network error. Check your connection and try again.");
     }
   }
 
-  const filtering = Boolean(status || q.trim());
+  const filtering = Boolean(status || category || difficulty || q.trim());
 
   return (
     <div className="stack">
@@ -95,13 +107,13 @@ export default function ChallengesClient() {
             className="input"
             placeholder="Search titles..."
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => { setQ(e.target.value); setPage(1); }}
             aria-label="Search challenges"
           />
           <select
             className="input"
             value={status}
-            onChange={(e) => setStatus(e.target.value as "" | Status)}
+            onChange={(e) => { setStatus(e.target.value as "" | Status); setPage(1); }}
             aria-label="Filter by status"
           >
             <option value="">All statuses</option>
@@ -109,19 +121,30 @@ export default function ChallengesClient() {
               <option key={s} value={s}>{STATUS_LABELS[s]}</option>
             ))}
           </select>
+          <select className="input" aria-label="Filter by category" value={category}
+            onChange={(e) => { setCategory(e.target.value as "" | Category); setPage(1); }}>
+            <option value="">All categories</option>
+            {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
+          </select>
+          <select className="input" aria-label="Filter by difficulty" value={difficulty}
+            onChange={(e) => { setDifficulty(e.target.value as "" | Difficulty); setPage(1); }}>
+            <option value="">All difficulties</option>
+            {DIFFICULTIES.map((d) => <option key={d} value={d}>{DIFFICULTY_LABELS[d]}</option>)}
+          </select>
         </div>
-        {!showForm && (
+        {!showForm && !editing && (
           <button className="btn btn-sm" onClick={() => setShowForm(true)}>+ Add challenge</button>
         )}
       </div>
 
-      {showForm && (
+      {(showForm || editing) && (
         <ChallengeForm
-          onCancel={() => setShowForm(false)}
-          onCreated={(created) => {
+          key={editing?.id ?? "new"}
+          initial={editing ?? undefined}
+          onCancel={() => { setShowForm(false); setEditing(null); }}
+          onCreated={() => {
             setShowForm(false);
-            // Re-fetch so the new item respects the current filters and ordering.
-            setItems((prev) => [created, ...prev]);
+            setEditing(null);
             setReloadKey((k) => k + 1);
           }}
         />
@@ -180,6 +203,7 @@ export default function ChallengesClient() {
                       <option key={s} value={s}>{STATUS_LABELS[s]}</option>
                     ))}
                   </select>
+                  <button className="btn btn-ghost btn-sm" onClick={() => { setShowForm(false); setEditing(c); }}>Edit</button>
                   <button className="btn btn-ghost btn-sm btn-danger" onClick={() => remove(c)}>Delete</button>
                 </div>
               </div>
@@ -187,6 +211,13 @@ export default function ChallengesClient() {
             </li>
           ))}
         </ul>
+      )}
+      {state === "ready" && totalPages > 1 && (
+        <nav className="row-actions" aria-label="Challenge pages">
+          <button className="btn btn-ghost btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <span>Page {page} of {totalPages}</span>
+          <button className="btn btn-ghost btn-sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
+        </nav>
       )}
     </div>
   );

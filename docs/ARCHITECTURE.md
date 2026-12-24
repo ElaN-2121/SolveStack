@@ -1,15 +1,17 @@
 # Architecture
 
-## Current state
+## Current code
 
-The Next.js application contains pages, components, authentication integration and API routes. Prisma currently serves the existing application from frontend/prisma.
+The Next.js 14 frontend contains pages, components and legacy API routes. Those routes still use Prisma directly. The frontend currently has no backendFetch helper.
 
-The backend directory contains a NestJS scaffold, a copy of the Prisma schema and migration history, and copied business helpers. The streak calculation is registered as a NestJS service. API endpoints have not been migrated.
+The NestJS backend contains controllers for challenges, users, settings and push notifications, along with Prisma 6 and the migration history. Its global API prefix is /api.
 
-## Target state
+## Challenge features
 
-The frontend owns pages and components. The backend owns business API modules, Prisma and database access. Google sign-in remains in the frontend with JWT sessions. The frontend server communicates with the backend.
+The backend challenge list accepts status, category, difficulty, q, page and limit. Pages default to 20 records and limit is capped at 100. Responses include items, total, page, limit and totalPages. GET /api/challenges/recent returns up to five solves ordered by solve date.
+
+The frontend challenge form supports editing and the list includes filters and pagination. The dashboard includes a recent solves component. Connecting frontend requests to the NestJS API remains outstanding. The legacy frontend list route still has its original 200-record cap and does not support the new pagination or difficulty filter. The recent solves route is not available through the frontend yet.
 
 ## Data continuity
 
-The copied schema and migration files retain their original contents. No database commands were run. Existing user identity mapping must be resolved before switching traffic. Existing records reference the current User ID.
+Preserve Prisma migration history and existing records. No database reset or migration is required for these feature changes.

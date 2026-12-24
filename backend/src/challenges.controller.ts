@@ -3,9 +3,11 @@ import { apiError, guarded } from "./api-error";
 import { GoogleAuthGuard, UserId } from "./auth/google-auth.guard";
 import {
   CATEGORIES,
+  DIFFICULTIES,
   STATUSES,
   parseChallengeInput,
   type Category,
+  type Difficulty,
   type ChallengeInput,
   type Status,
 } from "./modules/challenge";
@@ -23,7 +25,10 @@ export class ChallengesController {
     @UserId() userId: string,
     @Query("status") status?: string,
     @Query("category") category?: string,
-    @Query("q") q?: string
+    @Query("q") q?: string,
+    @Query("difficulty") difficulty?: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string
   ) {
     return guarded("GET /challenges", async () => {
       if (status && !(STATUSES as readonly string[]).includes(status)) {
@@ -32,19 +37,45 @@ export class ChallengesController {
       if (category && !(CATEGORIES as readonly string[]).includes(category)) {
         throw apiError(400, "invalid_input", "Unknown category filter.");
       }
+      if (difficulty && !(DIFFICULTIES as readonly string[]).includes(difficulty)) {
+        throw apiError(400, "invalid_input", "Unknown difficulty filter.");
+      }
+      const positiveInteger = (value: string | undefined, fallback: number) => {
+        if (value === undefined) return fallback;
+        if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1) {
+          throw apiError(400, "invalid_input", "Page and limit must be positive integers.");
+        }
+        return Number(value);
+      };
+      const currentPage = positiveInteger(page, 1);
+      const pageSize = Math.min(100, positiveInteger(limit, 20));
+      const skip = (currentPage - 1) * pageSize;
+      if (!Number.isSafeInteger(skip)) throw apiError(400, "invalid_input", "Page is too large.");
       const search = typeof q === "string" ? q.trim() : "";
-      const items = await this.prisma.challenge.findMany({
-        where: {
-          userId,
-          ...(status ? { status: status as Status } : {}),
-          ...(category ? { category: category as Category } : {}),
-          ...(search ? { title: { contains: search, mode: "insensitive" as const } } : {}),
-        },
-        orderBy: { createdAt: "desc" },
-        take: 200,
-      });
-      return { items, total: items.length };
+      const where = {
+        userId,
+        ...(status ? { status: status as Status } : {}),
+        ...(category ? { category: category as Category } : {}),
+        ...(difficulty ? { difficulty: difficulty as Difficulty } : {}),
+        ...(search ? { title: { contains: search, mode: "insensitive" as const } } : {}),
+      };
+      const [items, total] = await Promise.all([
+        this.prisma.challenge.findMany({
+          where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip, take: pageSize,
+        }),
+        this.prisma.challenge.count({ where }),
+      ]);
+      return { items, total, page: currentPage, limit: pageSize, totalPages: Math.ceil(total / pageSize) };
     });
+  }
+
+  @Get("recent")
+  recent(@UserId() userId: string) {
+    return guarded("GET /challenges/recent", () => this.prisma.challenge.findMany({
+      where: { userId, status: "SOLVED", solvedAt: { not: null } },
+      orderBy: [{ solvedAt: "desc" }, { id: "desc" }],
+      take: 5,
+    }));
   }
 
   @Post()

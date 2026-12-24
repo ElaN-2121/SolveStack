@@ -1,9 +1,14 @@
-# Migration roadmap
+# Roadmap
 
-1. Complete the NestJS application modules and API endpoints.
-2. Complete the frontend and backend integration and existing user identity mapping.
-3. Verify existing records and migration history against a non-production database.
-4. Switch frontend data calls to the backend and remove the old API routes and Prisma dependency after verification.
-5. Run application and integration tests before deployment.
+## Current integration work
 
-Later product work includes structured journals, analytics, XP and ranks, and scheduled reminders.
+- Connect frontend data requests to the NestJS API through the server integration.
+- Verify challenge editing, filters, pagination and recent solves end to end.
+- Remove legacy frontend data routes and Prisma dependencies after verifying parity.
+
+## Later product work
+
+- Structured solve journals and analytics
+- XP and rank progression
+- Scheduled reminders
+- Flag vault and event integration

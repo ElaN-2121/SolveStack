@@ -23,17 +23,18 @@ export type ChallengeRecord = {
 type Props = {
   onCreated: (challenge: ChallengeRecord) => void;
   onCancel: () => void;
+  initial?: ChallengeRecord;
 };
 
-export default function ChallengeForm({ onCreated, onCancel }: Props) {
-  const [title, setTitle] = useState("");
-  const [platform, setPlatform] = useState("");
-  const [category, setCategory] = useState<Category>("WEB");
-  const [difficulty, setDifficulty] = useState<Difficulty>("EASY");
-  const [status, setStatus] = useState<Status>("TODO");
-  const [points, setPoints] = useState("");
-  const [url, setUrl] = useState("");
-  const [notes, setNotes] = useState("");
+export default function ChallengeForm({ onCreated, onCancel, initial }: Props) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [platform, setPlatform] = useState(initial?.platform ?? "");
+  const [category, setCategory] = useState<Category>(initial?.category ?? "WEB");
+  const [difficulty, setDifficulty] = useState<Difficulty>(initial?.difficulty ?? "EASY");
+  const [status, setStatus] = useState<Status>(initial?.status ?? "TODO");
+  const [points, setPoints] = useState(initial?.points == null ? "" : String(initial.points));
+  const [url, setUrl] = useState(initial?.url ?? "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -42,8 +43,8 @@ export default function ChallengeForm({ onCreated, onCancel }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/challenges", {
-        method: "POST",
+      const res = await fetch(initial ? `/api/challenges/${initial.id}` : "/api/challenges", {
+        method: initial ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
@@ -71,7 +72,7 @@ export default function ChallengeForm({ onCreated, onCancel }: Props) {
 
   return (
     <form onSubmit={onSubmit} className="card stack">
-      <h2>New challenge</h2>
+      <h2>{initial ? "Edit challenge" : "New challenge"}</h2>
       <div className="form-grid">
         <label className="span-all">
           <span className="label">Title *</span>
@@ -116,7 +117,7 @@ export default function ChallengeForm({ onCreated, onCancel }: Props) {
       <div className="row-between">
         <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>Cancel</button>
         <button type="submit" className="btn btn-sm" disabled={busy || !title.trim()}>
-          {busy ? "Saving..." : "Add challenge"}
+          {busy ? "Saving..." : initial ? "Save changes" : "Add challenge"}
         </button>
       </div>
     </form>
